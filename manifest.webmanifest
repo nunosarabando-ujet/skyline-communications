@@ -1,0 +1,10 @@
+{
+  "name": "Skyline Communications",
+  "short_name": "Skyline",
+  "start_url": "./index.html#home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F2F8FD",
+  "theme_color": "#FFFFFF",
+  "icons": [{ "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}
