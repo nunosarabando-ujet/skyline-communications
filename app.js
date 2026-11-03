@@ -36,86 +36,25 @@
   set("[data-greeting]", h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
 
   /* ---------- Router ---------- */
-  let lastView = "support";
   function route() {
     const name = (location.hash || "#home").slice(1) || "home";
-    const view = $(`[data-view="${name}"]`) ? name : "home";
-    if (view !== "chat") lastView = view;
-    // Chat overlays the previous page (full-screen on mobile, floating panel on desktop)
-    $$("[data-view]").forEach((v) => (v.hidden = !(v.dataset.view === view || (view === "chat" && v.dataset.view === lastView))));
-    $$("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === view ||
-      (view === "chat" && a.dataset.nav === "support")));
+    const page = (window.PAGES || {})[name];
+    let view, tab;
+    if (page) {
+      view = "sub"; tab = page.tab;
+      $("#sub-title").textContent = page.title;
+      $("#sub-back").setAttribute("href", "#" + (page.back || page.tab || "home"));
+      $("#sub-body").innerHTML = page.html;
+    } else {
+      view = $(`section[data-view="${name}"]`) ? name : "home"; tab = view;
+    }
+    $$("section[data-view]").forEach((v) => (v.hidden = v.dataset.view !== view));
+    $$("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === tab));
     document.body.dataset.view = view;
-    if (view !== "chat") window.scrollTo(0, 0);
-    if (view === "chat") renderChat();
+    document.body.dataset.page = name;
+    window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
-
-  /* ---------- Mock chat ---------- */
-  let rendered = false;
-  function bubble(m) {
-    const wrap = document.createElement("div");
-    wrap.className = "msg msg-" + m.from;
-    if (m.from === "system") { wrap.textContent = m.text; return wrap; }
-    const b = document.createElement("div");
-    b.className = "bubble";
-    b.textContent = m.text;
-    wrap.appendChild(b);
-    if (m.card) {
-      const card = document.createElement("div");
-      card.className = "chat-card";
-      card.innerHTML = `<p class="strong">${m.card.title}</p>` +
-        m.card.rows.map((r, i) => `<div class="cc-row${i === m.card.rows.length - 1 ? " cc-total" : ""}"><span>${r[0]}</span><span>${r[1]}</span></div>`).join("");
-      wrap.appendChild(card);
-    }
-    if (m.chips) {
-      const chips = document.createElement("div");
-      chips.className = "chips";
-      m.chips.forEach((c) => {
-        const btn = document.createElement("button");
-        btn.type = "button"; btn.className = "chip"; btn.textContent = c;
-        btn.onclick = () => addUser(c);
-        chips.appendChild(btn);
-      });
-      wrap.appendChild(chips);
-    }
-    return wrap;
-  }
-  function renderChat() {
-    if (rendered) return;
-    rendered = true;
-    const body = $("#chat-body");
-    (C.chatScript || []).forEach((m) => body.appendChild(bubble(m)));
-    body.scrollTop = body.scrollHeight;
-  }
-  function addUser(text) {
-    const body = $("#chat-body");
-    body.appendChild(bubble({ from: "user", text }));
-    const typing = bubble({ from: "bot", text: "…" });
-    typing.classList.add("typing");
-    body.appendChild(typing);
-    body.scrollTop = body.scrollHeight;
-    setTimeout(() => {
-      typing.remove();
-      body.appendChild(bubble({ from: "bot", text: "Thanks! Connecting you with the right specialist – they'll have our full conversation so you won't need to repeat yourself." }));
-      body.scrollTop = body.scrollHeight;
-    }, 900);
-  }
-  $("#chat-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const inp = $("#chat-text");
-    if (inp.value.trim()) { addUser(inp.value.trim()); inp.value = ""; }
-  });
-
-  /* ---------- Optional real UJET Web SDK ---------- */
-  const u = C.ujet || {};
-  if (u.enabled && u.sdkUrl) {
-    const s = document.createElement("script");
-    s.src = u.sdkUrl;
-    s.onload = () => { try { u.initUjet(u); } catch (err) { console.error("UJET init failed", err); } };
-    document.head.appendChild(s);
-    document.body.classList.add("ujet-live"); // hides mock FAB
-  }
 
   /* Segmented control (cosmetic) */
   $$(".segmented").forEach((seg) => seg.addEventListener("click", (e) => {
